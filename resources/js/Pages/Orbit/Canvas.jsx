@@ -53,6 +53,16 @@ function FriendNode({ node, onClick }) {
             }}
             onClick={() => onClick(node)}
         >
+            {/* Connector line rotates with the node so it always stays attached */}
+            <line
+                x1={CENTER.x}
+                y1={CENTER.y}
+                x2={CENTER.x + radius * Math.cos(initialAngle)}
+                y2={CENTER.y + radius * Math.sin(initialAngle)}
+                stroke="rgba(124,58,237,0.1)"
+                strokeWidth="1"
+            />
+
             {/* Counter-rotate the node content so text stays upright */}
             <motion.g
                 style={{
@@ -349,22 +359,6 @@ export default function Canvas({ currentUser, orbitNodes }) {
                             strokeDasharray="4 6"
                         />
                     ))}
-
-                    {/* Connection lines from center to each node */}
-                    {orbitNodes.map((node) => {
-                        const pos = polarToCartesian(node.angle_position, RING_RADII[node.ring_level]);
-                        return (
-                            <line
-                                key={node.friend_id}
-                                x1={CENTER.x}
-                                y1={CENTER.y}
-                                x2={pos.x}
-                                y2={pos.y}
-                                stroke="rgba(124,58,237,0.1)"
-                                strokeWidth="1"
-                            />
-                        );
-                    })}
 
                     {/* Friend nodes */}
                     {orbitNodes.map((node) => (
