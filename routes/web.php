@@ -30,6 +30,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Direct messages
     Route::get('/messages/{user}', [DirectMessageController::class, 'conversation'])->name('messages.show');
+    Route::get('/messages/{user}/thread', [DirectMessageController::class, 'thread'])->name('messages.thread');
     Route::post('/messages/{user}', [DirectMessageController::class, 'send'])->name('messages.send');
 
     // Profile

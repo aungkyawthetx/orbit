@@ -41,6 +41,32 @@ class DirectMessageController extends Controller
     }
 
     /**
+     * Return conversation data as JSON for the Orbit chat drawer.
+     */
+    public function thread(Request $request, User $friend): JsonResponse
+    {
+        $currentUser = $request->user();
+
+        $messages = DirectMessage::conversation($currentUser->id, $friend->id)
+            ->orderBy('sent_at')
+            ->get(['id', 'sender_id', 'recipient_id', 'content', 'is_read', 'sent_at']);
+
+        // Mark all received messages as read
+        DirectMessage::where('sender_id', $friend->id)
+            ->where('recipient_id', $currentUser->id)
+            ->where('is_read', false)
+            ->update([
+                'is_read' => true,
+                'read_at' => now(),
+            ]);
+
+        return response()->json([
+            'friend'   => $friend->only('id', 'display_name', 'username', 'avatar_url', 'bio'),
+            'messages' => $messages,
+        ]);
+    }
+
+    /**
      * Send a direct message to a friend.
      */
     public function send(Request $request, User $friend): JsonResponse

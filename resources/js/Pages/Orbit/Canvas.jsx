@@ -1,5 +1,5 @@
-import { Head, router } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { Head } from '@inertiajs/react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // Constants
@@ -21,6 +21,331 @@ function ringColor(level) {
         2: '#4f46e5',
         3: '#1e3a5f',
     }[level] ?? '#1e3a5f';
+}
+
+function formatMessageTime(value) {
+    if (!value) return '';
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+
+    return new Intl.DateTimeFormat(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+    }).format(date);
+}
+
+function FriendSidebar({ orbitNodes, activeNode, onSelect }) {
+    const sortedNodes = [...orbitNodes].sort((a, b) => {
+        if (a.ring_level !== b.ring_level) return a.ring_level - b.ring_level;
+        return a.display_name.localeCompare(b.display_name);
+    });
+
+    return (
+        <aside
+            style={{
+                position: 'fixed',
+                left: '0',
+                top: '0',
+                bottom: '0',
+                width: '72px',
+                height: '100vh',
+                padding: '1rem 0.45rem',
+                borderRadius: '0',
+                border: '1px solid rgba(124, 58, 237, 0.16)',
+                background: 'rgba(9, 8, 24, 0.72)',
+                backdropFilter: 'blur(18px)',
+                boxShadow: '0 20px 60px rgba(0, 0, 0, 0.28)',
+                zIndex: 9,
+                display: 'flex',
+                flexDirection: 'column',
+            }}
+        >
+            <div style={{ color: '#e2e8f0', fontSize: '9px', fontWeight: '700', letterSpacing: '0.12em', textTransform: 'uppercase', marginBottom: '0.75rem', textAlign: 'center' }}>
+                Friends
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto', flex: 1, paddingRight: '1px' }}>
+                {sortedNodes.map((node) => {
+                    const active = activeNode?.friend_id === node.friend_id;
+                    const color = ringColor(node.ring_level);
+
+                    return (
+                        <button
+                            key={node.friend_id}
+                            onClick={() => onSelect(node)}
+                            style={{
+                                width: '100%',
+                                border: 'none',
+                                background: active ? 'rgba(124, 58, 237, 0.14)' : 'rgba(255, 255, 255, 0.03)',
+                                borderRadius: '14px',
+                                padding: '7px 4px',
+                                cursor: 'pointer',
+                                color: 'inherit',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                gap: '0',
+                                transition: 'transform 160ms ease, background 160ms ease, border-color 160ms ease',
+                                borderLeft: `2px solid ${active ? color : 'transparent'}`,
+                            }}
+                            title={node.display_name}
+                        >
+                            <div style={{
+                                width: '24px',
+                                height: '24px',
+                                borderRadius: '50%',
+                                overflow: 'hidden',
+                                background: color,
+                                border: `1px solid ${active ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.08)'}`,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                boxShadow: active ? `0 0 0 3px rgba(124, 58, 237, 0.12)` : 'none',
+                            }}>
+                                {node.avatar_url ? (
+                                    <img
+                                        src={node.avatar_url}
+                                        alt={node.display_name}
+                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                    />
+                                ) : (
+                                    <span style={{ color: 'white', fontSize: '10px', fontWeight: '700' }}>
+                                        {node.display_name.charAt(0).toUpperCase()}
+                                    </span>
+                                )}
+                            </div>
+                        </button>
+                    );
+                })}
+            </div>
+        </aside>
+    );
+}
+
+function ChatDrawer({
+    node,
+    messages,
+    loading,
+    error,
+    draft,
+    sending,
+    currentUserId,
+    onDraftChange,
+    onClose,
+    onSend,
+}) {
+    return (
+        <aside
+            style={{
+                position: 'fixed',
+                top: '0',
+                right: '0',
+                bottom: '0',
+                width: '360px',
+                background: 'rgba(9, 8, 24, 0.92)',
+                backdropFilter: 'blur(18px)',
+                borderLeft: '1px solid rgba(124, 58, 237, 0.16)',
+                boxShadow: '-20px 0 60px rgba(0, 0, 0, 0.28)',
+                zIndex: 12,
+                display: 'flex',
+                flexDirection: 'column',
+            }}
+        >
+            <div
+                style={{
+                    padding: '1rem',
+                    borderBottom: '1px solid rgba(255,255,255,0.06)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                }}
+            >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                    <div
+                        style={{
+                            width: '40px',
+                            height: '40px',
+                            borderRadius: '50%',
+                            overflow: 'hidden',
+                            background: ringColor(node.ring_level),
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: 'white',
+                            fontWeight: '700',
+                            flexShrink: 0,
+                        }}
+                    >
+                        {node.avatar_url ? (
+                            <img
+                                src={node.avatar_url}
+                                alt={node.display_name}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                        ) : (
+                            node.display_name.charAt(0).toUpperCase()
+                        )}
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                        <div
+                            style={{
+                                color: '#e2e8f0',
+                                fontSize: '14px',
+                                fontWeight: '700',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                            }}
+                        >
+                            {node.display_name}
+                        </div>
+                        <div style={{ color: '#7c3aed', fontSize: '11px' }}>
+                            @{node.username}
+                        </div>
+                    </div>
+                </div>
+
+                <button
+                    onClick={onClose}
+                    style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#94a3b8',
+                        fontSize: '18px',
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                    }}
+                >
+                    âœ•
+                </button>
+            </div>
+
+            <div
+                style={{
+                    flex: 1,
+                    overflowY: 'auto',
+                    padding: '1rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                }}
+            >
+                {error && (
+                    <div style={{ color: '#fca5a5', fontSize: '12px' }}>{error}</div>
+                )}
+
+                {loading && (
+                    <>
+                        <div style={{ height: '42px', width: '72%', borderRadius: '16px', background: 'rgba(255,255,255,0.06)' }} />
+                        <div style={{ height: '42px', width: '58%', borderRadius: '16px', background: 'rgba(124,58,237,0.12)', alignSelf: 'flex-end' }} />
+                        <div style={{ height: '42px', width: '68%', borderRadius: '16px', background: 'rgba(255,255,255,0.06)' }} />
+                    </>
+                )}
+
+                {!loading && messages.length === 0 && !error && (
+                    <div
+                        style={{
+                            margin: 'auto',
+                            textAlign: 'center',
+                            color: '#64748b',
+                            fontSize: '12px',
+                            maxWidth: '220px',
+                        }}
+                    >
+                        No messages yet. Start the conversation.
+                    </div>
+                )}
+
+                {!loading && messages.map((message) => {
+                    const isMine = message.sender_id === currentUserId;
+
+                    return (
+                        <div
+                            key={message.id}
+                            style={{
+                                display: 'flex',
+                                justifyContent: isMine ? 'flex-end' : 'flex-start',
+                            }}
+                        >
+                            <div
+                                style={{
+                                    maxWidth: '78%',
+                                    padding: '10px 12px',
+                                    borderRadius: isMine ? '16px 16px 6px 16px' : '16px 16px 16px 6px',
+                                    background: isMine
+                                        ? 'linear-gradient(135deg, #7c3aed, #4f46e5)'
+                                        : 'rgba(255,255,255,0.06)',
+                                    color: 'white',
+                                    boxShadow: isMine ? '0 12px 30px rgba(79, 70, 229, 0.24)' : 'none',
+                                }}
+                            >
+                                <div style={{ fontSize: '13px', lineHeight: 1.5 }}>
+                                    {message.content}
+                                </div>
+                                <div
+                                    style={{
+                                        marginTop: '6px',
+                                        fontSize: '10px',
+                                        color: isMine ? 'rgba(255,255,255,0.75)' : '#64748b',
+                                        textAlign: 'right',
+                                    }}
+                                >
+                                    {formatMessageTime(message.sent_at)}
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+
+            <form
+                onSubmit={onSend}
+                style={{
+                    padding: '1rem',
+                    borderTop: '1px solid rgba(255,255,255,0.06)',
+                    display: 'flex',
+                    gap: '8px',
+                }}
+            >
+                <textarea
+                    value={draft}
+                    onChange={(e) => onDraftChange(e.target.value)}
+                    placeholder={`Message ${node.display_name}...`}
+                    rows={2}
+                    style={{
+                        flex: 1,
+                        resize: 'none',
+                        borderRadius: '14px',
+                        border: '1px solid rgba(255,255,255,0.08)',
+                        background: 'rgba(255,255,255,0.04)',
+                        color: 'white',
+                        padding: '10px 12px',
+                        outline: 'none',
+                        fontSize: '13px',
+                    }}
+                />
+                <button
+                    type="submit"
+                    disabled={sending || !draft.trim()}
+                    style={{
+                        border: 'none',
+                        borderRadius: '14px',
+                        padding: '0 16px',
+                        background: sending || !draft.trim()
+                            ? 'rgba(124,58,237,0.35)'
+                            : 'linear-gradient(135deg, #7c3aed, #4f46e5)',
+                        color: 'white',
+                        fontWeight: '700',
+                        cursor: sending || !draft.trim() ? 'not-allowed' : 'pointer',
+                    }}
+                >
+                    Send
+                </button>
+            </form>
+        </aside>
+    );
 }
 
 // Friend Node
@@ -132,7 +457,7 @@ function FriendNode({ node, onClick }) {
 }
 
 // Friend Panel
-function FriendPanel({ node, data, onClose }) {
+function FriendPanel({ node, data, loading, error, onClose, onOpenChat }) {
     return (
         <motion.div
             initial={{ opacity: 0, x: 40 }}
@@ -194,7 +519,24 @@ function FriendPanel({ node, data, onClose }) {
                 @{node.username}
             </p>
 
-            {data && (
+            {error && (
+                <p style={{ fontSize: '12px', color: '#fca5a5', marginTop: '1rem' }}>
+                    {error}
+                </p>
+            )}
+
+            {loading && !error && (
+                <div style={{ marginTop: '1rem' }}>
+                    <p style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '0.75rem' }}>
+                        Loading details...
+                    </p>
+                    <div style={{ height: '6px', borderRadius: '3px', background: 'rgba(255,255,255,0.08)', marginBottom: '0.6rem' }} />
+                    <div style={{ height: '56px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)', marginBottom: '0.5rem' }} />
+                    <div style={{ height: '56px', borderRadius: '10px', background: 'rgba(255,255,255,0.05)' }} />
+                </div>
+            )}
+
+            {data && !loading && !error && (
                 <>
                     <p style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '1rem' }}>
                         {data.friend.bio || 'No bio yet.'}
@@ -259,7 +601,7 @@ function FriendPanel({ node, data, onClose }) {
 
                     {/* Message button */}
                     <button
-                        onClick={() => router.visit(route('messages.show', node.friend_id))}
+                        onClick={() => onOpenChat(node)}
                         style={{
                             marginTop: '1rem',
                             width: '100%',
@@ -277,12 +619,6 @@ function FriendPanel({ node, data, onClose }) {
                     </button>
                 </>
             )}
-
-            {!data && (
-                <p style={{ fontSize: '12px', color: '#475569', marginTop: '1rem' }}>
-                    Loading...
-                </p>
-            )}
         </motion.div>
     );
 }
@@ -292,18 +628,48 @@ export default function Canvas({ currentUser, orbitNodes }) {
     const [selectedNode, setSelectedNode] = useState(null);
     const [nodeData, setNodeData]         = useState(null);
     const [loading, setLoading]           = useState(false);
+    const [error, setError]               = useState(null);
+    const [chatNode, setChatNode]         = useState(null);
+    const [chatMessages, setChatMessages] = useState([]);
+    const [chatLoading, setChatLoading]   = useState(false);
+    const [chatError, setChatError]       = useState(null);
+    const [chatDraft, setChatDraft]       = useState('');
+    const [chatSending, setChatSending]   = useState(false);
+
+    async function loadChatThread(node) {
+        setChatNode(node);
+        setChatMessages([]);
+        setChatLoading(true);
+        setChatError(null);
+        setChatDraft('');
+
+        try {
+            const res = await window.axios.get(route('messages.thread', node.friend_id));
+            setChatMessages(res.data.messages ?? []);
+        } catch (e) {
+            console.error(e);
+            setChatError('Unable to load messages right now.');
+        } finally {
+            setChatLoading(false);
+        }
+    }
 
     async function handleNodeClick(node) {
         setSelectedNode(node);
         setNodeData(null);
         setLoading(true);
+        setError(null);
 
         try {
             const res  = await fetch(route('orbit.node', node.friend_id));
+            if (!res.ok) {
+                throw new Error(`Request failed with status ${res.status}`);
+            }
             const data = await res.json();
             setNodeData(data);
         } catch (e) {
             console.error(e);
+            setError('Unable to load this friend right now.');
         } finally {
             setLoading(false);
         }
@@ -312,6 +678,46 @@ export default function Canvas({ currentUser, orbitNodes }) {
     function handleClose() {
         setSelectedNode(null);
         setNodeData(null);
+        setLoading(false);
+        setError(null);
+    }
+
+    function handleCloseChat() {
+        setChatNode(null);
+        setChatMessages([]);
+        setChatLoading(false);
+        setChatError(null);
+        setChatDraft('');
+        setChatSending(false);
+    }
+
+    async function handleSendChat(event) {
+        event.preventDefault();
+
+        if (!chatNode || !chatDraft.trim() || chatSending) {
+            return;
+        }
+
+        const content = chatDraft.trim();
+        setChatSending(true);
+        setChatError(null);
+
+        try {
+            const res = await window.axios.post(route('messages.send', chatNode.friend_id), {
+                content,
+            });
+
+            if (res.data?.message) {
+                setChatMessages((prev) => [...prev, res.data.message]);
+            }
+
+            setChatDraft('');
+        } catch (e) {
+            console.error(e);
+            setChatError('Unable to send message right now.');
+        } finally {
+            setChatSending(false);
+        }
     }
 
     return (
@@ -344,7 +750,7 @@ export default function Canvas({ currentUser, orbitNodes }) {
                 {/* SVG Canvas */}
                 <svg
                     viewBox="0 0 1000 800"
-                    style={{ width: '100%', maxWidth: '900px', height: 'auto' }}
+                    style={{ width: '100%', maxWidth: '900px', height: 'auto', display: 'block' }}
                 >
                     {/* Orbital rings */}
                     {[1, 2, 3].map((level) => (
@@ -399,19 +805,47 @@ export default function Canvas({ currentUser, orbitNodes }) {
                 {/* Friend panel */}
                 <AnimatePresence>
                     {selectedNode && (
-                        <FriendPanel
+                <FriendPanel
                             node={selectedNode}
                             data={nodeData}
+                            loading={loading}
+                            error={error}
                             onClose={handleClose}
+                            onOpenChat={loadChatThread}
                         />
                     )}
                 </AnimatePresence>
+
+                {/* Chat drawer */}
+                <AnimatePresence>
+                    {chatNode && (
+                        <ChatDrawer
+                            node={chatNode}
+                            messages={chatMessages}
+                            loading={chatLoading}
+                            error={chatError}
+                            draft={chatDraft}
+                            sending={chatSending}
+                            currentUserId={currentUser.id}
+                            onDraftChange={setChatDraft}
+                            onClose={handleCloseChat}
+                            onSend={handleSendChat}
+                        />
+                    )}
+                </AnimatePresence>
+
+                {/* Friend sidebar */}
+                <FriendSidebar
+                    orbitNodes={orbitNodes}
+                    activeNode={chatNode}
+                    onSelect={loadChatThread}
+                />
 
                 {/* Top bar */}
                 <div style={{
                     position: 'absolute',
                     top: '1.5rem',
-                    left: '1.5rem',
+                    left: '7rem',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '10px',
@@ -437,7 +871,7 @@ export default function Canvas({ currentUser, orbitNodes }) {
                 <div style={{
                     position: 'absolute',
                     bottom: '1.5rem',
-                    left: '1.5rem',
+                    left: '7rem',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '6px',

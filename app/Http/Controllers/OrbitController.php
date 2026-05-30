@@ -45,11 +45,15 @@ class OrbitController extends Controller
         $currentUser = $request->user();
 
         // Log node click as low-weight interaction
-        $this->gravityService->recordInteraction(
-            $currentUser,
-            $friend,
-            'node_clicked'
-        );
+        try {
+            $this->gravityService->recordInteraction(
+                $currentUser,
+                $friend,
+                'node_clicked'
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         $memories = $friend->memories()
             ->visibleTo($currentUser->id)
