@@ -25,66 +25,98 @@ function ringColor(level) {
 
 // Friend Node
 function FriendNode({ node, onClick }) {
-    const pos      = polarToCartesian(node.angle_position, RING_RADII[node.ring_level]);
     const baseSize = 28 * node.node_scale;
     const color    = ringColor(node.ring_level);
+    const radius   = RING_RADII[node.ring_level];
+
+    // Each ring rotates at a different speed
+    const duration = { 1: 30, 2: 50, 3: 80 }[node.ring_level];
+    const direction = { 1: 1, 2: -1, 3: 1 }[node.ring_level];
+
+    // Convert initial angle to radians for offset
+    const initialAngle = (node.angle_position - 90) * (Math.PI / 180);
 
     return (
         <motion.g
-            initial={{ opacity: 0, scale: 0 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, type: 'spring' }}
-            style={{ cursor: 'pointer' }}
+            style={{
+                cursor: 'pointer',
+                transformBox: 'view-box',
+                transformOrigin: '50% 50%',
+                willChange: 'transform',
+            }}
+            animate={{ rotate: 360 * direction }}
+            transition={{
+                duration,
+                repeat: Infinity,
+                ease: 'linear',
+                delay: -(node.angle_position / 360) * duration,
+            }}
             onClick={() => onClick(node)}
         >
-            {/* Glow ring */}
-            <motion.circle
-                cx={pos.x}
-                cy={pos.y}
-                r={baseSize + 8}
-                fill="none"
-                stroke={color}
-                strokeWidth="1"
-                opacity="0.3"
-                animate={{ r: [baseSize + 6, baseSize + 12, baseSize + 6] }}
-                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-            />
-
-            {/* Main node circle */}
-            <motion.circle
-                cx={pos.x}
-                cy={pos.y}
-                r={baseSize}
-                fill={color}
-                opacity="0.85"
-                whileHover={{ scale: 1.2, opacity: 1 }}
-            />
-
-            {/* Avatar initials */}
-            <text
-                x={pos.x}
-                y={pos.y + 1}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fill="white"
-                fontSize={baseSize * 0.7}
-                fontWeight="600"
-                style={{ pointerEvents: 'none', userSelect: 'none' }}
+            {/* Counter-rotate the node content so text stays upright */}
+            <motion.g
+                style={{
+                    transformBox: 'fill-box',
+                    transformOrigin: 'center',
+                    willChange: 'transform',
+                }}
+                animate={{ rotate: -360 * direction }}
+                transition={{
+                    duration,
+                    repeat: Infinity,
+                    ease: 'linear',
+                    delay: -(node.angle_position / 360) * duration,
+                }}
             >
-                {node.display_name.charAt(0).toUpperCase()}
-            </text>
+                {/* Glow ring */}
+                <motion.circle
+                    cx={CENTER.x + radius * Math.cos(initialAngle)}
+                    cy={CENTER.y + radius * Math.sin(initialAngle)}
+                    r={baseSize + 8}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth="1"
+                    opacity="0.3"
+                    animate={{ r: [baseSize + 6, baseSize + 12, baseSize + 6] }}
+                    transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                />
 
-            {/* Name label */}
-            <text
-                x={pos.x}
-                y={pos.y + baseSize + 16}
-                textAnchor="middle"
-                fill="#94a3b8"
-                fontSize="11"
-                style={{ pointerEvents: 'none', userSelect: 'none' }}
-            >
-                {node.display_name}
-            </text>
+                {/* Main node circle */}
+                <motion.circle
+                    cx={CENTER.x + radius * Math.cos(initialAngle)}
+                    cy={CENTER.y + radius * Math.sin(initialAngle)}
+                    r={baseSize}
+                    fill={color}
+                    opacity="0.85"
+                    whileHover={{ scale: 1.2, opacity: 1 }}
+                />
+
+                {/* Avatar initial */}
+                <text
+                    x={CENTER.x + radius * Math.cos(initialAngle)}
+                    y={CENTER.y + radius * Math.sin(initialAngle) + 1}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fill="white"
+                    fontSize={baseSize * 0.7}
+                    fontWeight="600"
+                    style={{ pointerEvents: 'none', userSelect: 'none' }}
+                >
+                    {node.display_name.charAt(0).toUpperCase()}
+                </text>
+
+                {/* Name label */}
+                <text
+                    x={CENTER.x + radius * Math.cos(initialAngle)}
+                    y={CENTER.y + radius * Math.sin(initialAngle) + baseSize + 16}
+                    textAnchor="middle"
+                    fill="#94a3b8"
+                    fontSize="11"
+                    style={{ pointerEvents: 'none', userSelect: 'none' }}
+                >
+                    {node.display_name}
+                </text>
+            </motion.g>
         </motion.g>
     );
 }
