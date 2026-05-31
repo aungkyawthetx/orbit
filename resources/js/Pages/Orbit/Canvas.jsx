@@ -1,5 +1,5 @@
-import { Head } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // Constants
@@ -33,6 +33,34 @@ function formatMessageTime(value) {
         hour: 'numeric',
         minute: '2-digit',
     }).format(date);
+}
+
+function distributeOrbitNodes(nodes) {
+    const ringOffsets = { 1: 210, 2: 30, 3: 150 };
+    const grouped = nodes.reduce((groups, node) => {
+        const level = node.ring_level ?? 3;
+        groups[level] = groups[level] ?? [];
+        groups[level].push(node);
+        return groups;
+    }, {});
+
+    return Object.entries(grouped).flatMap(([level, ringNodes]) => {
+        const sortedNodes = [...ringNodes].sort((a, b) => {
+            if (a.display_name !== b.display_name) {
+                return a.display_name.localeCompare(b.display_name);
+            }
+
+            return a.friend_id.localeCompare(b.friend_id);
+        });
+
+        const step = 360 / sortedNodes.length;
+        const offset = ringOffsets[level] ?? 0;
+
+        return sortedNodes.map((node, index) => ({
+            ...node,
+            angle_position: (offset + (index * step)) % 360,
+        }));
+    });
 }
 
 function FriendSidebar({ orbitNodes, activeNode, onSelect }) {
@@ -218,7 +246,7 @@ function ChatDrawer({
                         flexShrink: 0,
                     }}
                 >
-                    âœ•
+                    X
                 </button>
             </div>
 
@@ -625,6 +653,11 @@ function FriendPanel({ node, data, loading, error, onClose, onOpenChat }) {
 
 // Main Canvas
 export default function Canvas({ currentUser, orbitNodes }) {
+    const positionedOrbitNodes = useMemo(
+        () => distributeOrbitNodes(orbitNodes),
+        [orbitNodes],
+    );
+
     const [selectedNode, setSelectedNode] = useState(null);
     const [nodeData, setNodeData]         = useState(null);
     const [loading, setLoading]           = useState(false);
@@ -689,6 +722,10 @@ export default function Canvas({ currentUser, orbitNodes }) {
         setChatError(null);
         setChatDraft('');
         setChatSending(false);
+    }
+
+    function handleLogout() {
+        router.post(route('logout'));
     }
 
     async function handleSendChat(event) {
@@ -767,7 +804,7 @@ export default function Canvas({ currentUser, orbitNodes }) {
                     ))}
 
                     {/* Friend nodes */}
-                    {orbitNodes.map((node) => (
+                    {positionedOrbitNodes.map((node) => (
                         <FriendNode
                             key={node.friend_id}
                             node={node}
@@ -836,7 +873,7 @@ export default function Canvas({ currentUser, orbitNodes }) {
 
                 {/* Friend sidebar */}
                 <FriendSidebar
-                    orbitNodes={orbitNodes}
+                    orbitNodes={positionedOrbitNodes}
                     activeNode={chatNode}
                     onSelect={loadChatThread}
                 />
@@ -866,6 +903,27 @@ export default function Canvas({ currentUser, orbitNodes }) {
                         Orbit
                     </span>
                 </div>
+
+                <button
+                    type="button"
+                    onClick={handleLogout}
+                    style={{
+                        position: 'absolute',
+                        top: '1.5rem',
+                        right: '1.5rem',
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        borderRadius: '10px',
+                        background: 'rgba(255,255,255,0.05)',
+                        color: '#e2e8f0',
+                        fontSize: '12px',
+                        fontWeight: '700',
+                        padding: '8px 12px',
+                        cursor: 'pointer',
+                        backdropFilter: 'blur(12px)',
+                    }}
+                >
+                    Log Out
+                </button>
 
                 {/* Ring legend */}
                 <div style={{

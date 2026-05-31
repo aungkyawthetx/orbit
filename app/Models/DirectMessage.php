@@ -11,6 +11,9 @@ class DirectMessage extends Model
 {
     use HasUuids, SoftDeletes;
 
+    public const CREATED_AT = 'sent_at';
+    public const UPDATED_AT = null;
+
     protected $fillable = [
         'sender_id',
         'recipient_id',

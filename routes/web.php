@@ -18,7 +18,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/orbit', [OrbitController::class, 'index'])->name('orbit.index');
 
     // Expand a friend node
-    Route::get('/orbit/node/{user}', [OrbitController::class, 'expandNode'])->name('orbit.node');
+    Route::get('/orbit/node/{friend}', [OrbitController::class, 'expandNode'])->name('orbit.node');
 
     // Record an interaction
     Route::post('/orbit/interaction', [OrbitController::class, 'recordInteraction'])->name('orbit.interaction');
@@ -29,9 +29,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/memories/{memory}', [MemoryController::class, 'destroy'])->name('memories.destroy');
 
     // Direct messages
-    Route::get('/messages/{user}', [DirectMessageController::class, 'conversation'])->name('messages.show');
-    Route::get('/messages/{user}/thread', [DirectMessageController::class, 'thread'])->name('messages.thread');
-    Route::post('/messages/{user}', [DirectMessageController::class, 'send'])->name('messages.send');
+    Route::get('/messages/{friend}', [DirectMessageController::class, 'conversation'])->name('messages.show');
+    Route::get('/messages/{friend}/thread', [DirectMessageController::class, 'thread'])->name('messages.thread');
+    Route::post('/messages/{friend}', [DirectMessageController::class, 'send'])->name('messages.send');
 
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
